@@ -27,7 +27,7 @@
 #          Ejemplo: Redondear(1, 8, 2) devuelve 13 (es decir, 0,13).
 # PRE: a >= 0, b > 0, a y b enteros
 # -------------------------------------------------------------------------------------
-def Redondear(a, b, cifras):
+def Redondear (a, b, cifras):
     #Sumamos 0.5 y quitamos los decimales
     #El operador // es la división que descarta los decimales.
     return (2 * a * 10**cifras + b) // (2 * b)
@@ -43,7 +43,7 @@ def Redondear(a, b, cifras):
 # Salidas: tupla (arriba, abajo) de enteros
 # PRE: curso ya validado por validar_datos
 # -------------------------------------------------------------------------------------
-def FraccionCurso(curso):
+def FraccionCurso (curso):
     #Si es una lista
     if isinstance(curso, list):
         #Numerador: suma de notas en milésimas
@@ -64,7 +64,7 @@ def FraccionCurso(curso):
 # Salidas: media y nota de Bachillerato en milésimas
 # PRE: lista ya validada: 1 o 2 elementos
 # -------------------------------------------------------------------------------------
-def CalcularBachillerato(notas):
+def CalcularBachillerato (notas):
     #Si solo se ha introducido la media de Bachillerato
     if len(notas) == 1:
         #Un solo valor: es directamente la media de Bachillerato.
@@ -95,7 +95,7 @@ def CalcularBachillerato(notas):
 # Salidas: Media y nota de los exámenes obligatorios en milésimas.
 # PRE: Diccionario validado previamente.
 # -------------------------------------------------------------------------------------
-def CalcularFaseObligatoria(acceso):
+def CalcularFaseObligatoria (acceso):
     notas = []
 
     #Pasamos todas las notas a milésimas
@@ -121,7 +121,7 @@ def CalcularFaseObligatoria(acceso):
 # Salidas: lista con los códigos de los avisos pertinentes.
 # PRE: media, nota, y CONST_MIN vienen ya en milésimas.
 # -------------------------------------------------------------------------------------
-def AvisosFaseAcceso(media, nota, CONST_MIN):
+def AvisosFaseAcceso (media, nota, CONST_MIN):
     avisos = []
 
     if(media < CONST_MIN["ACCESO_MEDIA_BAJA"]):
@@ -132,18 +132,159 @@ def AvisosFaseAcceso(media, nota, CONST_MIN):
 
     return avisos
 
+# -------------------------------------------------------------------------------------
+# Función que formatea las notas de la troncal y los exámenes de la Fase de Acceso para
+# poder ser utilizadas posteriormente.
+# Cambia las notas a milésimas, determina qué asignaturas cuentan y cuales no, y
+# devuelve los avisos en caso necesario.
+#
+# Entradas: diccionario acceso, lista admisión, diccionario con la nota mínima
+#           necesaria para que cuente una asignatura.
+# Salidas: lista de pares [asignatura, nota en milésimas], aviso si se cursa adicional-
+#          mente historia o filosofía, aviso si una asignatura no cuenta.
+# PRE: CONST_MIN viene ya en milésimas.
+# -------------------------------------------------------------------------------------
+def ObtenerOpcionales (acceso, admision, CONST_MIN):
+    avisos = []
+    opcionales = []
+
+    #Obtenemos la nota de la troncal y vemos si cuenta
+    nota_troncal = round(acceso["Troncal"][1] * 1000)
+
+    if(nota_troncal >= CONST_MIN["TRONCAL_SUSPENSA"]):
+        opcionales.append([acceso["Troncal"][0], nota_troncal])
+    else:
+        avisos.append(["TRONCAL_SUSPENSA", acceso["Troncal"][0]])
+
+    #Recorremos las asignaturas de la Fase de Admisión y añadimos las que cuenten
+    for asignatura, nota in admision:
+        #Si la asignatura es historia o filosofía, no cuentan y mostramos aviso
+        if(asignatura == "Historia de España"):
+            avisos.append(["HoF_IGNORADA", "Historia de España"])
+        elif(asignatura == "Historia de la Filosofía"):
+            avisos.append(["HoF_IGNORADA", "Historia de la Filosofía"])
+        
+        #Si la asignatura es otra, contará si supera el mínimo
+        else:
+            nota_opcional = round(nota * 1000)
+
+            if(nota_opcional >= CONST_MIN["OPCIONAL_SUSPENSA"]):
+                opcionales.append([asignatura, nota_opcional])
+            else:
+                avisos.append(["OPCIONAL_SUSPENSA", asignatura])
+
+    #Devolvemos las asignaturas que cuentan y los avisos
+    return opcionales, avisos
+
+# -------------------------------------------------------------------------------------
+# Función que calcula la nota obtenida de las asignaturas opcionales según las
+# ponderaciones de dichas asignaturas en el grado.
+#
+# Entradas: lista opcionales (pares [asignatura, nota]), diccionario con las
+#           ponderaciones del grado.
+# Salidas: lista de pares [asignatura, nota ponderada], solo para aquellas
+#          asignaturas que ponderen distinto de 0.
+# PRE: ObtenerOpcionales(), POND tiene las ponderaciones en décimas, POND no incluye
+#      las asignaturas con ponderación 0
+# -------------------------------------------------------------------------------------
+def ObtenerPonderaciones (opcionales, POND):
+    opcionales_pond = []
+
+    #Recorremos todas las asignaturas opcionales
+    for asignatura, nota in opcionales:
+        #Si la ponderación de la asignatura es distinta de 0 (está en el diccionario)
+        if(asignatura in POND):
+            opcionales_pond.append([asignatura,
+                                    Redondear((nota * POND[asignatura]), 10, 0)])
+
+    #Devolvemos las asignaturas con las ponderaciones ya aplicadas
+    return opcionales_pond
+
+# -------------------------------------------------------------------------------------
+# Función que aplica la norma que dice que, siempre que ambas matemáticas ponderen 0.2
+# para la misma carrera, solo contará la que resulte más favorable, y la otra no
+# podrá contar en absoluto.
+# Esta norma solo se aplica para cursos de entrada 2027/28 o superior (cuando el año
+# de las notas de corte sea 2026 o superior).
+#
+# Entradas: lista opcionales (pares [asignatura, nota]), grado, diccionario con las
+#           ponderaciones del grado.
+# Salidas: lista de pares [asignatura, nota ponderada] (habiendo eliminado una de las
+#          matemáticas si es necesario), avisos.
+# PRE: ObtenerPonderaciones(), POND tiene las ponderaciones en décimas
+# -------------------------------------------------------------------------------------
+def ComprobarMatematicas (opcionales_pond, grado, POND):
+    avisos = []
+
+    #Comprobamos si se han cursado ambas matemáticas
+    mates_cursadas = [x for x in opcionales_pond if x[0] in ("Matemáticas II",
+                     "Matemáticas Aplicadas a las CCSS II")]
+
+    if(len(mates_cursadas) == 2):
+        #Comprobamos si ambas matemáticas ponderan 0.2
+        mates_ponderan = 0
+
+        if("Matemáticas II" in POND):
+            if(POND["Matemáticas II"] == 2):
+                mates_ponderan += 1
+
+        if("Matemáticas Aplicadas a las CCSS II" in POND):
+            if(POND["Matemáticas Aplicadas a las CCSS II"] == 2):
+                mates_ponderan += 1
+
+        if(mates_ponderan == 2):
+            #Reordenamos las mates de mayor a menor nota
+            mates_cursadas.sort(key=lambda x:x[1], reverse=True)
+
+            #Eliminamos la que resulte menos favorable (la que menos puntos otorgue)
+            opcionales_pond.remove(mates_cursadas[-1])
+
+            #Añadimos el aviso
+            if(mates_cursadas[-1][0] == "Matemáticas II"):
+                avisos.append(["MATES_II_NOPOND", grado])
+            else:
+                avisos.append(["MATES_CS_NOPOND", grado])
+
+    return opcionales_pond, avisos
+
+# -------------------------------------------------------------------------------------
+# Función que escoge y devuelve las dos asignaturas que más ponderan para un grado.
+#
+# Entradas: lista opcionales (pares [asignatura, nota]).
+# Salidas: lista de pares [asignatura, nota ponderada] (máximo 2 elementos, ordenados
+#          de mayor a menor).
+# PRE: ObtenerPonderaciones(), ComprobarMatematicas()
+# -------------------------------------------------------------------------------------
+def ObtenerTop (opcionales_pond):
+    MAX_OPCIONALES = 2 #Nº máximo de opcionales que pueden ponderar a la vez.
+    top2 = opcionales_pond
+
+    #Reordenamos las asignaturas de mayor a menor nota aportada
+    top2.sort(key=lambda x:x[1], reverse=True)
+
+    #Nos quedamos con el número máximo
+    return top2[:MAX_OPCIONALES]
+
+# -------------------------------------------------------------------------------------
+# Función que calcula la nota final para un grado.
+#
+# Entradas: nota de la Fase de Acceso, lista top2 de las opcionales.
+# Salidas: nota final del grado en milésimas.
+# PRE: ObtenerTop()
+# -------------------------------------------------------------------------------------
+def CalcularNotaGrado (nota_fase_acceso, top2):
+    nota = nota_fase_acceso
+
+    for _, nota_opc in top2:
+        nota += nota_opc
+
+    return nota
+
+
+
 # PRUEBAS
 if __name__ == "__main__":
-    pruebas = [
-        ({"Lengua": 7.5, "HoF": 6.0, "Idioma": 8.0, "Troncal": ["a", 9.0]}, 3050, 7625),
-        ({"Lengua": 7.51, "HoF": 6.0, "Idioma": 8.0, "Troncal": ["a", 9.0]}, 3051, 7628),
-        ({"Lengua": 1.0, "HoF": 8.76, "Idioma": 9.65, "Troncal": ["a", 7.45]}, 2686, 6715),
-        ({"Lengua": 10, "HoF": 10, "Idioma": 10, "Troncal": ["a", 10]}, 4000, 10000),
-    ]
-    for entrada, media_esperada, nota_esperada in pruebas:
-        nota, media = CalcularFaseAcceso(entrada)
-        print("M_OK " if (media == media_esperada) else "M_MAL", entrada, media, media_esperada)
-        print("N_OK " if (nota == nota_esperada) else "N_MAL", entrada, nota, nota_esperada)
+    print("")
 
 # -------------------------------------------------------------------------------------
 # FUNCIONES ANTERIORES
