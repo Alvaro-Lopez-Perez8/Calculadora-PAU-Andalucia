@@ -280,7 +280,32 @@ def CalcularNotaGrado (nota_fase_acceso, top2):
 
     return nota
 
+# -------------------------------------------------------------------------------------
+# Función que compara la nota del grado con las distintas notas de corte y calcula el
+# margen (positivo si entra, negativo si no).
+#
+# Entradas: nota del grado, lista con las notas de corte (formato ["universidad",
+#           [["facultad", corte], ...]], ...]).
+# Salidas: lista reemplazando las notas de corte con el margen (formato
+#          [["universidad", [["facultad", margen], ...]], ...]).
+# PRE: CalcularNotaGrado()
+# -------------------------------------------------------------------------------------
+def CompararNotasCorte (nota, NOTAS_CORTE):
+    #Hacemos una copia de la lista
+    notas_comparadas = []
 
+    #Recorremos las universidades
+    for i in range(len(NOTAS_CORTE)):
+        universidad, lugares = NOTAS_CORTE[i]
+        notas_comparadas.append([universidad, []])
+
+        #Recorremos las facultades
+        for j in range(len(lugares)):
+            facultad, nota_c = lugares[j]
+
+            notas_comparadas[i][1].append([facultad, nota - nota_c])
+
+    return notas_comparadas
 
 # PRUEBAS
 if __name__ == "__main__":
