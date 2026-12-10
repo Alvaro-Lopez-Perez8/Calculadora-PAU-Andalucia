@@ -19,6 +19,265 @@
 # *************************************************************************************
 
 # -------------------------------------------------------------------------------------
+# Función que comprueba que un número tiene como máximo el número de decimales deseado.
+#
+# Entradas: número real, dec_deseados
+# Salidas: decimales_ok
+# PRE: dec_deseados = 0, 2 o 3
+# -------------------------------------------------------------------------------------
+def CompruebaDecimales (num_original, dec_deseados):
+    potencia = pow(10, dec_deseados)
+
+    #Pasamos el número a entero
+    num = round(num_original * potencia)
+
+    #Comprobamos si el número original es el mismo que al dividir
+    decimales_ok = (num_original == (num / potencia))
+
+    return decimales_ok
+
+# -------------------------------------------------------------------------------------
+# Función que comprueba que una nota tiene el formato adecuado. Comunica algún error
+# a través de variables booleanas.
+#
+# Entradas: nota, dec_deseados
+# Salidas: decimales_mal, nota_out_of_range
+# -------------------------------------------------------------------------------------
+def CompruebaNota (nota, decimales):
+    #Comprobamos el número de decimales
+    decimales_mal = not CompruebaDecimales(nota, decimales)
+
+    nota_out_of_range = False
+
+    if not decimales_mal:
+        #Debe estar entre 0 y 10
+        nota_out_of_range = ((nota < 0) or (nota > 10))
+
+    return decimales_mal, nota_out_of_range
+
+# -------------------------------------------------------------------------------------
+# Función que comprueba que una asignatura tiene el formato adecuado. Devuelve una
+# lista con los errores.
+#
+# Entradas: asignatura (par [asig, nota]), num_asignatura
+# Salidas: lista de errores
+# -------------------------------------------------------------------------------------
+def CompruebaAsignatura (asignatura, num_asignatura):
+    errores = []
+    MAX_DEC = 2
+
+    #La asignatura no puede estar vacía
+    if(asignatura[0] is None):
+        errores.append(["FALTA_ASIGNATURA", num_asignatura])
+    
+    #Comprobamos la nota
+    if(asignatura[1] is None):
+        errores.append(["FALTA_NOTA", num_asignatura])
+
+    else:
+        decimales_mal, nota_out_of_range = CompruebaNota(asignatura[1], MAX_DEC)
+        
+        if(decimales_mal):
+            errores.append(["NOTA_INVALID_FORMAT", num_asignatura])
+        elif(nota_out_of_range):
+            errores.append(["NOTA_OUT_OF_RANGE", num_asignatura])
+
+    return errores
+
+# -------------------------------------------------------------------------------------
+# Función que comprueba que todos los datos de Bachillerato tengan el formato correcto
+# para realizar los cálculos, y devuelve errores si se detecta alguno.
+#
+# Entradas: notas_bach.
+# Salidas: lista de errores.
+# -------------------------------------------------------------------------------------
+def ValidarBachillerato (notas_bach):
+    errores = []
+    longitud = len(notas_bach)
+
+    #Si la longitud es 1
+    if(longitud == 1):
+        #Debe ser una nota (la media de Bachillerato)
+        if(isinstance(notas_bach[0], list)):
+            errores.append(["BACH_INVALID_FORMAT", None])
+
+        #No puede estar vacía
+        elif(notas_bach[0] is None):
+            errores.append(["BACH_FALTA_NOTA", [-1, -1]])
+
+        else:
+            decimales_mal, nota_out_of_range = CompruebaNota(notas_bach[0], 2)
+
+            if(decimales_mal):
+                errores.append(["BACH_NOTA_INVALID_FORMAT", [-1, -1]])
+            elif(nota_out_of_range):
+                errores.append(["BACH_NOTA_OUT_OF_RANGE", [-1, -1]])
+
+    #Si la longitud es 2
+    elif(longitud == 2):
+        #Recorremos la lista
+        for i in range(longitud):
+            #Si es una lista (notas de un curso)
+            if(isinstance(notas_bach[i], list)):
+                longitud_curso = len(notas_bach[i])
+
+                #Debe tener 8 o 9 elementos
+                if((longitud_curso == 8) or (longitud_curso == 9)):
+                    #Recorremos todas las notas y nos aseguramos que sean correctas
+                    for j in range(longitud_curso):
+                        #No puede estar vacía
+                        if(notas_bach[i][j] is None):
+                            errores.append(["BACH_FALTA_NOTA", [i, j]])
+
+                        else:
+                            decimales_mal, nota_out_of_range = CompruebaNota(
+                                                            notas_bach[i][j], 0)
+                            
+                            if(decimales_mal):
+                                errores.append(["BACH_NOTA_INVALID_FORMAT", [i, j]])
+                            elif(nota_out_of_range):
+                                errores.append(["BACH_NOTA_OUT_OF_RANGE", [i, j]])
+                else:
+                    errores.append(["BACH_CURSO_INVALID_NUM", i])
+
+            #Si es una nota (media de un curso)
+            #No puede estar vacía
+            elif(notas_bach[i] is None):
+                errores.append(["BACH_FALTA_NOTA", [i, -1]])
+
+            else:
+                decimales_mal, nota_out_of_range = CompruebaNota(notas_bach[i], 2)
+                
+                if(decimales_mal):
+                    errores.append(["BACH_NOTA_INVALID_FORMAT", [i, -1]])
+                elif(nota_out_of_range):
+                    errores.append(["BACH_NOTA_OUT_OF_RANGE", [i, -1]])
+    
+    else:
+        errores.append(["BACH_INVALID_NUM", None])
+
+    return errores
+
+# -------------------------------------------------------------------------------------
+# Función que comprueba que todos los datos de la Fase de Acceso tengan el formato
+# correcto para realizar los cálculos, y devuelve errores si se detecta alguno.
+#
+# Entradas: acceso
+# Salidas: lista de errores.
+# -------------------------------------------------------------------------------------
+def ValidarFaseAcceso (acceso):
+    errores = []
+
+    #Comprobamos la nota de Lengua
+    nota = acceso["Lengua"]
+
+    if(nota is None):
+        errores.append(["FALTA_NOTA", 0])
+
+    else:
+        decimales_mal, nota_out_of_range = CompruebaNota(nota, 2)
+        
+        if(decimales_mal):
+            errores.append(["NOTA_INVALID_FORMAT", 0])
+        elif(nota_out_of_range):
+            errores.append(["NOTA_OUT_OF_RANGE", 0])
+
+    #Comprobamos HoF
+    errores.extend(CompruebaAsignatura(acceso["HoF"], 1))
+
+    #Comprobamos el Idioma
+    errores.extend(CompruebaAsignatura(acceso["Idioma"], 2))
+
+    #Comprobamos la troncal
+    errores.extend(CompruebaAsignatura(acceso["Troncal"], 3))
+    
+    return errores
+
+# -------------------------------------------------------------------------------------
+# Función que comprueba que todos los datos de la Fase de Admisión tengan el formato
+# correcto para realizar los cálculos, y devuelve errores si se detecta alguno.
+#
+# Entradas: acceso, admisión
+# Salidas: lista de errores.
+# -------------------------------------------------------------------------------------
+def ValidarFaseAdmision (acceso, admision):
+    MAX_NUM_ASIG = 4
+    errores = []
+    asig_previas = []
+    longitud = len(admision)
+
+    #Comprobamos que el número de asignaturas es correcto
+    if(longitud > MAX_NUM_ASIG):
+        errores.append(["ADMISION_DEMASIADAS", MAX_NUM_ASIG])
+
+    else:
+        if(longitud == MAX_NUM_ASIG):
+            #Comprobamos que si alcanzamos el número máximo, hay SLE
+            pos = 0
+            hay_sle = False
+            while((not hay_sle) and (pos < longitud)):
+                if(admision[pos][0] == "Segunda Lengua Extranjera"):
+                    hay_sle = True
+                pos += 1
+
+            if(not hay_sle):
+                errores.append(["ADMISION_NO_SLE", None])
+
+        #Comprobamos que no hay asignaturas repetidas
+        #No puede coincidir con Historia/Filosofía en la Fase de Acceso
+        asig_previas.append(acceso["HoF"][0])
+
+        #No puede coincidir con la Troncal en al Fase de Acceso
+        asig_previas.append(acceso["Troncal"][0])
+
+        #Vamos de asignatura en asignatura
+        for i in range(longitud):
+            asignatura, nota = admision[i]
+
+            #Comprobamos que la asignatura no esté ya repetida
+            if(asignatura in asig_previas):
+                errores.append(["ASIGNATURA_REPETIDA", asignatura])
+
+            else:
+                asig_previas.append(asignatura)
+                
+                #Si la asignatura es SLE, comprobamos que no tiene el mismo idioma
+                #que la original
+                if(asignatura == "Segunda Lengua Extranjera"):
+                    if((acceso["Idioma"][0] is not None)
+                      and (nota[0] == acceso["Idioma"][0])):
+                        errores.append(["SLE_IDIOMA_REPETIDO", None])
+
+                    errores.extend(CompruebaAsignatura(nota, i+4))
+                
+                #Si la asignatura no es SLE
+                else:
+                    errores.extend(CompruebaAsignatura(admision[i], i+4))
+
+    return errores
+
+# -------------------------------------------------------------------------------------
+# Función que comprueba que todos los datos tengan el formato correcto para realizar
+# los cálculos, y devuelve errores si se detecta alguno.
+#
+# Entradas: notas_bach, acceso, admision.
+# Salidas: lista de errores.
+# -------------------------------------------------------------------------------------
+def ValidarDatos (notas_bach, acceso, admision):
+    errores = []
+
+    #Comprobamos las notas de bachillerato
+    errores.extend(ValidarBachillerato(notas_bach))
+
+    #Comprobamos la Fase de Acceso
+    errores.extend(ValidarFaseAcceso(acceso))
+
+    #Comprobamos la Fase de Admisión
+    errores.extend(ValidarFaseAdmision(acceso, admision))
+
+    return errores
+
+# -------------------------------------------------------------------------------------
 # Función que divide a entre b y redondea el resultado al número de decimales deseado
 # (el 5 sube). Trabaja solo con enteros, para evitar los errores de los decimales.
 #
@@ -100,8 +359,8 @@ def CalcularFaseObligatoria (acceso):
 
     #Pasamos todas las notas a milésimas
     notas.append(round(acceso["Lengua"] * 1000))
-    notas.append(round(acceso["HoF"] * 1000))
-    notas.append(round(acceso["Idioma"] * 1000))
+    notas.append(round(acceso["HoF"][1] * 1000))
+    notas.append(round(acceso["Idioma"][1] * 1000))
     notas.append(round(acceso["Troncal"][1] * 1000))
 
     #Calculamos la media
@@ -117,17 +376,17 @@ def CalcularFaseObligatoria (acceso):
 # Función que devuelve los avisos pertinentes sobre la Fase de Acceso.
 #
 # Entradas: Media de la Fase Obligatoria, nota de la Fase de Acceso, diccionario con
-#           los mínimos necesarios de cada uno.
+#           los mínimos.
 # Salidas: lista con los códigos de los avisos pertinentes.
 # PRE: media, nota, y CONST_MIN vienen ya en milésimas.
 # -------------------------------------------------------------------------------------
-def AvisosFaseAcceso (media, nota, CONST_MIN):
+def AvisosFaseAcceso (media, nota, DIC_MIN):
     avisos = []
 
-    if(media < CONST_MIN["ACCESO_MEDIA_BAJA"]):
+    if(media < DIC_MIN["MEDIA_ACCESO"]):
         avisos.append(["ACCESO_MEDIA_BAJA", None])
 
-    if(nota < CONST_MIN["ACCESO_NOTA_BAJA"]):
+    if(nota < DIC_MIN["NOTA_ACCESO"]):
         avisos.append(["ACCESO_NOTA_BAJA", None])
 
     return avisos
@@ -138,20 +397,20 @@ def AvisosFaseAcceso (media, nota, CONST_MIN):
 # Cambia las notas a milésimas, determina qué asignaturas cuentan y cuales no, y
 # devuelve los avisos en caso necesario.
 #
-# Entradas: diccionario acceso, lista admisión, diccionario con la nota mínima
-#           necesaria para que cuente una asignatura.
+# Entradas: diccionario acceso, lista admisión, diccionario con el mínimo para aprobar
+#           una asignatura.
 # Salidas: lista de pares [asignatura, nota en milésimas], aviso si se cursa adicional-
 #          mente historia o filosofía, aviso si una asignatura no cuenta.
 # PRE: CONST_MIN viene ya en milésimas.
 # -------------------------------------------------------------------------------------
-def ObtenerOpcionales (acceso, admision, CONST_MIN):
+def ObtenerOpcionales (acceso, admision, DIC_MIN):
     avisos = []
     opcionales = []
 
     #Obtenemos la nota de la troncal y vemos si cuenta
     nota_troncal = round(acceso["Troncal"][1] * 1000)
 
-    if(nota_troncal >= CONST_MIN["TRONCAL_SUSPENSA"]):
+    if(nota_troncal >= DIC_MIN["NOTA_OPCIONAL"]):
         opcionales.append([acceso["Troncal"][0], nota_troncal])
     else:
         avisos.append(["TRONCAL_SUSPENSA", acceso["Troncal"][0]])
@@ -160,15 +419,19 @@ def ObtenerOpcionales (acceso, admision, CONST_MIN):
     for asignatura, nota in admision:
         #Si la asignatura es historia o filosofía, no cuentan y mostramos aviso
         if(asignatura == "Historia de España"):
-            avisos.append(["HoF_IGNORADA", "Historia de España"])
+            avisos.append(["HOF_IGNORADA", "Historia de España"])
         elif(asignatura == "Historia de la Filosofía"):
-            avisos.append(["HoF_IGNORADA", "Historia de la Filosofía"])
-        
+            avisos.append(["HOF_IGNORADA", "Historia de la Filosofía"])
+
         #Si la asignatura es otra, contará si supera el mínimo
         else:
-            nota_opcional = round(nota * 1000)
+            #Si la asignatura es SLE, es un caso especial:
+            if(asignatura == "Segunda Lengua Extranjera"):
+                nota_opcional = round(nota[1] * 1000)
+            else:
+                nota_opcional = round(nota * 1000)
 
-            if(nota_opcional >= CONST_MIN["OPCIONAL_SUSPENSA"]):
+            if(nota_opcional >= DIC_MIN["NOTA_OPCIONAL"]):
                 opcionales.append([asignatura, nota_opcional])
             else:
                 avisos.append(["OPCIONAL_SUSPENSA", asignatura])
@@ -215,6 +478,7 @@ def ObtenerPonderaciones (opcionales, POND):
 # -------------------------------------------------------------------------------------
 def ComprobarMatematicas (opcionales_pond, grado, POND):
     avisos = []
+    opcionales_pond_revisadas = opcionales_pond.copy()
 
     #Comprobamos si se han cursado ambas matemáticas
     mates_cursadas = [x for x in opcionales_pond if x[0] in ("Matemáticas II",
@@ -237,7 +501,7 @@ def ComprobarMatematicas (opcionales_pond, grado, POND):
             mates_cursadas.sort(key=lambda x:x[1], reverse=True)
 
             #Eliminamos la que resulte menos favorable (la que menos puntos otorgue)
-            opcionales_pond.remove(mates_cursadas[-1])
+            opcionales_pond_revisadas.remove(mates_cursadas[-1])
 
             #Añadimos el aviso
             if(mates_cursadas[-1][0] == "Matemáticas II"):
@@ -245,7 +509,7 @@ def ComprobarMatematicas (opcionales_pond, grado, POND):
             else:
                 avisos.append(["MATES_CS_NOPOND", grado])
 
-    return opcionales_pond, avisos
+    return opcionales_pond_revisadas, avisos
 
 # -------------------------------------------------------------------------------------
 # Función que escoge y devuelve las dos asignaturas que más ponderan para un grado.
@@ -257,7 +521,7 @@ def ComprobarMatematicas (opcionales_pond, grado, POND):
 # -------------------------------------------------------------------------------------
 def ObtenerTop (opcionales_pond):
     MAX_OPCIONALES = 2 #Nº máximo de opcionales que pueden ponderar a la vez.
-    top2 = opcionales_pond
+    top2 = opcionales_pond.copy()
 
     #Reordenamos las asignaturas de mayor a menor nota aportada
     top2.sort(key=lambda x:x[1], reverse=True)
