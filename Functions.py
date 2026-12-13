@@ -291,7 +291,7 @@ def Redondear (a, b, cifras):
 #           - una media (número con hasta 2 decimales)
 #           - una lista de notas enteras de 0 a 10
 # Salidas: tupla (arriba, abajo) de enteros
-# PRE: curso ya validado por validar_datos
+# PRE: curso ya validado por ValidarDatos
 # -------------------------------------------------------------------------------------
 def FraccionCurso (curso):
     #Si es una lista
@@ -368,7 +368,7 @@ def CalcularFaseObligatoria (acceso):
 # El aviso se añade modificando el diccionario de avisos original.
 #
 # Entradas: Media de la Fase Obligatoria, nota de la Fase de Acceso, DIC_CONST, avisos
-# PRE: media, nota, y DIC_CONST vienen ya en milésimas
+# PRE: media, nota, y los mínimos de DIC_CONST están en milésimas
 # -------------------------------------------------------------------------------------
 def AvisosFaseAcceso (media, nota, DIC_CONST, avisos):
 
@@ -381,14 +381,14 @@ def AvisosFaseAcceso (media, nota, DIC_CONST, avisos):
 # -------------------------------------------------------------------------------------
 # Función que formatea las notas de la troncal y los exámenes de la Fase de Acceso para
 # poder ser utilizadas posteriormente.
-# Cambia las notas a milésimas, determina qué asignaturas cuentan y cuales no, y
+# Cambia las notas a milésimas, determina qué asignaturas cuentan y cuáles no, y
 # devuelve los avisos en caso necesario.
 # Aviso si se cursa adicionalmente historia o filosofía, aviso si una asignatura no
 # cuenta. Los avisos se modifican en el diccionario original.
 #
 # Entradas: diccionario acceso, lista admisión, DIC_CONST, avisos
 # Salidas: lista de pares [asignatura, nota en milésimas]
-# PRE: DIC_CONST viene ya en milésimas
+# PRE: los mínimos de DIC_CONST están en milésimas
 # -------------------------------------------------------------------------------------
 def ObtenerOpcionales (acceso, admision, DIC_CONST, avisos):
     opcionales = []
